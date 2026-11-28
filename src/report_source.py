@@ -34,6 +34,31 @@ def highlight_c_syntax(code):
     return out
 
 
+_RANK = {"none": 0, "partial": 1, "full": 2}
+
+
+def _worst_status(branch_rows):
+    """Status of a line that holds several branches: the weakest one wins."""
+    return min((r["status"].lower() for r in branch_rows), key=_RANK.get)
+
+
+def _side_badge(letter, count, is_edge, label, bid):
+    """One side of a branch: T/F, tick if hit, cross if never taken, grey if not an edge."""
+    name = label or ("true" if letter == "T" else "false")
+    if not is_edge:
+        return f'<span class="sd off" title="branch {bid}: {name} is not an edge (count {count})">{letter}\u00b7</span>'
+    if count > 0:
+        return f'<span class="sd hit" title="branch {bid}: {name} taken {count}x">{letter}\u2713</span>'
+    return f'<span class="sd miss" title="branch {bid}: {name} never taken">{letter}\u2717</span>'
+
+
+def _side_badges(r):
+    return ('<span class="bd">'
+            + _side_badge("T", r["true_count"],  r["true_edge"],  r.get("true_label", ""),  r["branch_id"])
+            + _side_badge("F", r["false_count"], r["false_edge"], r.get("false_label", ""), r["branch_id"])
+            + '</span>')
+
+
 # No logo image used
 LOGO_SVG = ''
 
@@ -52,17 +77,12 @@ def write_source_html(rows, branch_map_data, source_html_path, report_html_name)
             print(f"⚠️  Source file not found: {src_path} — skipping source view")
             return False
 
-    line_status = {}
+    # Several branches can share one line (e.g. "if (a) {...} else if (b)"): keep all of them.
+    line_rows = {}
     for r in rows:
         if r["line"] == "?":
             continue
-        ln = int(r["line"])
-        if r["status"] == "FULL":
-            line_status[ln] = ("full", r["branch_id"])
-        elif r["status"] == "PARTIAL":
-            line_status[ln] = ("partial", r["branch_id"])
-        else:
-            line_status[ln] = ("none", r["branch_id"])
+        line_rows.setdefault(int(r["line"]), []).append(r)
 
     with open(src_path, errors="replace") as f:
         source_lines = f.readlines()
@@ -74,16 +94,18 @@ def write_source_html(rows, branch_map_data, source_html_path, report_html_name)
                        .replace("<", "&lt;")
                        .replace(">", "&gt;"))
         highlighted = highlight_c_syntax(escaped)
-        info        = line_status.get(i)
-        if info:
-            status, bid = info
+        branches    = line_rows.get(i)
+        if branches:
+            status = _worst_status(branches)
             bg      = {"full": "#0d2226", "partial": "#2d1f00", "none": "#2d0d0d"}[status]
             border  = {"full": "#16a34a", "partial": "#d97706", "none": "#dc2626"}[status]
-            badge_c = {"full": "#16a34a", "partial": "#d97706", "none": "#dc2626"}[status]
+            badge_c = border
             badge_t = {"full": "●FULL",   "partial": "◐PART",   "none": "○NONE"}[status]
-            badge   = f'<span style="float:right;font-size:0.7rem;color:{badge_c};padding-right:1rem">{badge_t}</span>'
+            sides   = "".join(_side_badges(r) for r in branches)
+            badge   = (f'<span class="gutter">{sides}'
+                       f'<span class="st" style="color:{badge_c}">{badge_t}</span></span>')
             lines_html += (
-                f'<div id="line-{i}" class="src-line" '
+                f'<div id="line-{i}" class="src-line" data-status="{status}" '
                 f'style="background:{bg};border-left:3px solid {border}">'
                 f'<span class="ln">{i:4}</span>'
                 f'<span class="cd">{highlighted}</span>'
@@ -97,6 +119,8 @@ def write_source_html(rows, branch_map_data, source_html_path, report_html_name)
                 f'<span class="cd">{highlighted}</span>'
                 f'</div>'
             )
+
+    n_gaps = sum(1 for b in line_rows.values() if _worst_status(b) != "full")
 
     report_html_basename = os.path.basename(report_html_name)
 
@@ -140,6 +164,15 @@ def write_source_html(rows, branch_map_data, source_html_path, report_html_name)
   @keyframes pulse{{0%{{background:#0f172a!important}}100%{{background:inherit}}}}
   .ln{{color:var(--ln);user-select:none;margin-right:1.5rem;display:inline-block;min-width:2.5rem;text-align:right}}
   .cd{{color:var(--text)}}
+  .gutter{{float:right;padding-right:1rem;font-size:0.7rem;white-space:nowrap}}
+  .bd{{margin-right:0.6rem}}
+  .sd{{margin-left:0.35rem;cursor:help}}
+  .sd.hit{{color:#16a34a}} .sd.miss{{color:#dc2626;font-weight:bold}} .sd.off{{color:#546e7a}}
+  .nav-group{{display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;color:#94a3b8}}
+  .nav-group button{{background:rgba(38,166,154,0.15);border:1px solid rgba(38,166,154,0.3);color:#e8f0ef;padding:0.25em 0.6em;border-radius:6px;cursor:pointer;font-size:0.78rem}}
+  .nav-group label{{cursor:pointer;display:flex;align-items:center;gap:0.3rem}}
+  .dim-full .src-line[data-status="full"]{{opacity:0.35}}
+  .src-line.current{{outline:2px solid #d97706}}
 </style>
 </head>
 <body>
@@ -148,6 +181,12 @@ def write_source_html(rows, branch_map_data, source_html_path, report_html_name)
     <a class="back" href="{report_html_basename}">\u2190 Back to Report</a>
   </div>
   <div class="topbar-right">
+    <div class="nav-group">
+      <span id="gapCount">{n_gaps} line{"" if n_gaps == 1 else "s"} to cover</span>
+      <button onclick="gotoGap(-1)" title="Previous uncovered line (p)">&#9650;</button>
+      <button onclick="gotoGap(1)" title="Next uncovered line (n)">&#9660;</button>
+      <label><input type="checkbox" id="dimFull" onchange="toggleDim()"> dim covered</label>
+    </div>
     <div class="legend">
       <span style="color:#16a34a">&#9679; FULL</span>
       <span style="color:#d97706">&#9680; PARTIAL</span>
@@ -166,6 +205,20 @@ def write_source_html(rows, branch_map_data, source_html_path, report_html_name)
     const t=(function(){{try{{return localStorage.getItem("theme")}}catch(e){{return null}}}}())||"dark";
     document.getElementById("themeBtn").textContent=t==="dark"?"\u2600\ufe0f Light":"\U0001f319 Dark";
   }})();
+  const gaps=Array.from(document.querySelectorAll('.src-line[data-status="none"],.src-line[data-status="partial"]'));
+  let gapIdx=-1;
+  function gotoGap(d){{
+    if(!gaps.length)return;
+    gapIdx=gapIdx<0?(d>0?0:gaps.length-1):(gapIdx+d+gaps.length)%gaps.length;
+    document.querySelectorAll(".src-line.current").forEach(e=>e.classList.remove("current"));
+    gaps[gapIdx].classList.add("current");
+    gaps[gapIdx].scrollIntoView({{block:"center"}});
+  }}
+  function toggleDim(){{document.querySelector("pre").classList.toggle("dim-full",document.getElementById("dimFull").checked);}}
+  document.addEventListener("keydown",e=>{{
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key==="n")gotoGap(1);else if(e.key==="p")gotoGap(-1);
+  }});
   function toggleTheme(){{
     const curr=document.documentElement.getAttribute("data-theme")||"dark";
     const next=curr==="dark"?"light":"dark";

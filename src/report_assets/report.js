@@ -71,7 +71,7 @@ function updateCount(n){
   const total=document.querySelectorAll("#tableBody tr").length;
   const shown=n!==undefined?n:total;
   document.getElementById("rowCount").textContent=
-    shown===total?`Showing all ${total} branches`:`Showing ${shown} of ${total} branches`;
+    shown===total?`Showing all ${total} decisions`:`Showing ${shown} of ${total} decisions`;
 }
 const HEADERS=@@headers_js@@;
 function exportCSV(){

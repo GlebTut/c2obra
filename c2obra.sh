@@ -188,6 +188,7 @@ if [ -f "$1" ]; then
         "$OUT/${BASENAME}_inst_coverage.json" \
         --output      "$OUT/${BASENAME}_inst_report.html" \
         --csv         "$OUT/${BASENAME}_inst_report.csv" \
+        --json        "$OUT/${BASENAME}_inst_report.json" \
         --test-inputs "$OUT/${BASENAME}_inst_test_inputs_log.json" \
         --no-summary || true
 
@@ -288,6 +289,7 @@ if [ -d "$1" ]; then
             "$OUT_DIR/${base}_inst_coverage.json" \
             --output      "$OUT_DIR/${base}_inst_report.html" \
             --csv         "$OUT_DIR/${base}_inst_report.csv" \
+            --json        "$OUT_DIR/${base}_inst_report.json" \
             --test-inputs "$OUT_DIR/${base}_inst_test_inputs_log.json" || true
     }
 
