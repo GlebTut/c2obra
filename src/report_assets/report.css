@@ -75,20 +75,11 @@ body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(
 .file-meta strong{color:var(--text)}
 .file-meta .sep{opacity:0.4}
 
-/* ── KPI cards ──────────────────────────────────────────── */
-.cards{display:flex;gap:1rem;margin-bottom:1.4rem;flex-wrap:wrap}
-.card{
-  background:var(--surface);border:1px solid var(--border);
-  border-top:3px solid @@bar_color@@;
-  border-radius:10px;padding:1rem 1.4rem;
-  box-shadow:0 2px 12px rgba(0,0,0,0.25);min-width:140px;flex:1;
-}
-.card .val{font-size:2rem;font-weight:800;line-height:1;letter-spacing:-0.5px}
-.card .lbl{font-size:0.78rem;color:var(--subtext);margin-top:0.35rem;font-weight:500;text-transform:uppercase;letter-spacing:0.04em}
 
 /* ── Progress bar ───────────────────────────────────────── */
 .bar-wrap{
   background:var(--surface);border:1px solid var(--border);
+  border-top:3px solid @@bar_color@@;
   border-radius:10px;padding:1.1rem 1.4rem;
   box-shadow:0 2px 12px rgba(0,0,0,0.2);margin-bottom:1.6rem;
 }
@@ -172,7 +163,6 @@ body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(
 }
 .chart-title{font-size:0.88rem;font-weight:700;color:var(--text);margin-bottom:2px}
 .chart-subtitle{font-size:0.73rem;color:var(--subtext);margin-bottom:0.8rem}
-.chart-wrap{position:relative;height:200px}
 .chart-legend{display:flex;flex-wrap:wrap;gap:0.3rem 0.9rem;margin-top:0.65rem}
 .chart-legend-item{display:flex;align-items:center;gap:5px;font-size:0.73rem;color:var(--subtext)}
 .chart-legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
@@ -246,3 +236,30 @@ tr.none:hover    {background:var(--row-none-h)}
 
 code{background:var(--surface2);padding:0.15em 0.45em;border-radius:4px;font-size:0.93em}
 
+
+/* ── Charts without a library (inline SVG / CSS) ────────── */
+.donut-wrap{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;min-height:150px}
+.donut{width:140px;height:140px;flex-shrink:0}
+.donut-num{fill:var(--text);font-size:8px;font-weight:800;text-anchor:middle}
+.donut-sub{fill:var(--subtext);font-size:3.2px;text-anchor:middle;text-transform:uppercase;letter-spacing:.2px}
+.donut-wrap .chart-legend{flex-direction:column;gap:.45rem;margin:0}
+.donut-wrap .chart-legend-item{font-size:0.85rem}
+.hbars{display:flex;flex-direction:column;gap:0.7rem;padding-top:0.3rem}
+.hbar-row{display:grid;grid-template-columns:5.5rem 1fr auto;align-items:center;gap:0.7rem;font-size:0.85rem}
+.hbar-label{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbar-track{background:var(--border);border-radius:999px;height:10px;overflow:hidden}
+.hbar-fill{display:block;height:100%;border-radius:999px}
+.hbar-val{color:var(--subtext);font-size:0.8rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chart-empty{color:var(--subtext);font-size:0.85rem;text-align:center;margin-top:3rem}
+
+/* ── Uncovered branches list ────────────────────────────── */
+.miss-list{list-style:none}
+.miss-list li{display:flex;align-items:center;gap:0.9rem;padding:0.55rem 0.8rem;border-bottom:1px solid var(--border);border-left:3px solid transparent;font-size:0.92rem;flex-wrap:wrap}
+.miss-list li:last-child{border-bottom:none}
+.miss-list li.none{border-left-color:#dc2626}
+.miss-list li.partial{border-left-color:#d97706}
+.miss-list .miss-line{min-width:5.5rem;font-weight:600}
+.miss-list .miss-line a{color:var(--primary);text-decoration:none}
+.miss-list .miss-line a:hover{text-decoration:underline}
+.miss-list .miss-why{flex:1;color:var(--subtext)}
+.miss-list .miss-why strong{color:var(--text);font-weight:600}
