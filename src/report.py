@@ -12,6 +12,7 @@ import os, sys
 import edges as E
 from report_data import load_branch_map, load_coverage, load_test_inputs, merge
 from report_csv import write_csv, write_testcov_csv
+from report_json import write_json
 from report_source import write_source_html
 from report_html import write_html
 
@@ -23,6 +24,7 @@ def main():
     parser.add_argument("coverage",      help="Path to coverage.json")
     parser.add_argument("--output",      default="output/coverage_report.html", help="Output HTML file")
     parser.add_argument("--csv",         default="output/coverage_report.csv",  help="Output CSV file")
+    parser.add_argument("--json",        default=None, help="Also write a machine-readable JSON report (totals + every branch)")
     parser.add_argument("--test-inputs", default="output/test_inputs_log.json", help="Path to test inputs log JSON")
     parser.add_argument("--no-summary",  action="store_true",
                         help="Hide Back to Summary button (single-file mode)")
@@ -57,7 +59,9 @@ def main():
                source_html_name=source_html_name if wrote_source else None,
                test_inputs=test_inputs,
                no_summary=args.no_summary)
-    write_csv(rows, totals, args.csv, source_file)
+    write_csv(rows, args.csv, source_file)
+    if args.json:
+        write_json(rows, totals, args.json, source_file, test_inputs)
 
 
 if __name__ == "__main__":

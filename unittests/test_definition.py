@@ -100,16 +100,21 @@ class AllReportsAgree(unittest.TestCase):
                 summary = json.load(f)['summary']
             self.assertEqual((summary['covered_branches'], summary['total_branches_count']), (covered, total))
 
-            # report.py as c2obra.sh runs it: CSV SUMMARY row and HTML header
+            # report.py as c2obra.sh runs it: JSON summary, CSV rows and HTML header
             base = os.path.join(d, self.NAME[:-2] + '_inst')
             cov_file = base + '_coverage.json'
             shutil.copy(os.path.join(d, 'output', 'coverage_report.json'), cov_file)
             subprocess.run([sys.executable, os.path.join(SRC, 'report.py'), base + '_branch_map.json', cov_file,
-                            '--output', base + '_report.html', '--csv', base + '_report.csv', '--no-summary'],
+                            '--output', base + '_report.html', '--csv', base + '_report.csv', '--json', base + '_report.json',
+                            '--no-summary'],
                            capture_output=True, text=True, check=True)
+            with open(base + '_report.json') as f:
+                rep = json.load(f)['summary']
+            self.assertEqual((rep['edges_covered'], rep['edges_total']), (covered, total))
             with open(base + '_report.csv') as f:
-                last = list(csv.DictReader(f))[-1]
-            self.assertIn(f"({covered}/{total} branches)", last['covered'])
+                csv_rows = list(csv.DictReader(f))
+            self.assertEqual((sum(int(r['edges_hit']) for r in csv_rows),
+                              sum(int(r['edges_total']) for r in csv_rows)), (covered, total))
             with open(base + '_report.html') as f:
                 self.assertIn(f"{covered}/{total} branches", f.read())
 

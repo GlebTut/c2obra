@@ -4,15 +4,16 @@
 import csv, os, sys
 
 
-def write_csv(rows, totals, output_path, source_file):
-    """totals: (covered edges, total edges) from edges.edge_coverage()."""
+def write_csv(rows, output_path, source_file):
+    """One row per branch, no summary row (totals are in the JSON report), so the file loads as a plain table."""
     try:
         with open(output_path, "w", newline="") as f:
             has_labels = any(r.get("label") for r in rows)
             fieldnames = ["file", "branch_id", "line", "type"]
             if has_labels:
                 fieldnames.append("label")
-            fieldnames += ["true_label", "false_label", "true_count", "false_count", "covered"]
+            fieldnames += ["true_label", "false_label", "true_count", "false_count",
+                    "edges_hit", "edges_total", "status", "covered"]
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
             for r in rows:
@@ -25,22 +26,14 @@ def write_csv(rows, totals, output_path, source_file):
                     "false_label": r.get("false_label", ""),
                     "true_count":  r["true_count"],
                     "false_count": r["false_count"],
+                    "edges_hit":   r["edges_hit"],
+                    "edges_total": r["edges_total"],
+                    "status":      r["status"],
                     "covered":     r["covered"],
                 }
                 if has_labels:
                     row["label"] = r.get("label", "")
                 writer.writerow(row)
-            covered_edges, total_edges = totals
-            pct = (covered_edges / total_edges * 100) if total_edges > 0 else 0
-            summary = {
-                "file": "SUMMARY", "branch_id": "", "line": "", "type": "",
-                "true_label": "", "false_label": "",
-                "true_count": "", "false_count": "",
-                "covered": f"{pct:.1f}% ({covered_edges}/{total_edges} branches)",
-            }
-            if has_labels:
-                summary["label"] = ""
-            writer.writerow(summary)
         print(f"✓ Wrote CSV to {output_path}")
     except OSError as e:
         print(f"❌ Error: could not write {output_path}: {e}")

@@ -233,7 +233,7 @@ def write_html(rows, totals, output_path, source_file, source_html_name=None, te
   <button class="section-toggle" onclick="toggleSection('branches-section')" aria-expanded="true">
     <span class="toggle-icon">&#9660;</span>
     <span class="section-toggle-title">&#128336; Branch Table</span>
-    <span class="section-badge">{len(rows)} branches</span>
+    <span class="section-badge">{len(rows)} decisions &middot; {total_edges} branches</span>
   </button>
   <div class="section-body">
     <div class="controls">
