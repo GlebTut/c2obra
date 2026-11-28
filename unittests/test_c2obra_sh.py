@@ -19,7 +19,7 @@ TESTS = os.path.join(HERE, '..', 'tests')   # test inputs (unittests/ holds the 
 ROOT = os.path.dirname(HERE)
 DEFS = os.path.join(TESTS, 'definition')
 GOLDEN = os.path.join(TESTS, 'c2obra_sh', 'golden_unset.json')
-NEW_VARS = ('OUT_DIR', 'DATA_MODEL', 'SIKRAKEN_SUITE', 'LDLIBS')
+NEW_VARS = ('OUT_DIR', 'DATA_MODEL', 'SIKRAKEN_SUITE', 'LDLIBS', 'SIKRAKEN_BUDGET', 'C2OBRA_JOBS')
 
 NONDET_C = r'''#include <stdio.h>
 extern int __VERIFIER_nondet_int(void);
@@ -168,7 +168,8 @@ def elf_class(path):
 
 
 class NewEnvVars(unittest.TestCase):
-    """OUT_DIR, DATA_MODEL, SIKRAKEN_SUITE, LDLIBS (single-file mode)."""
+    """OUT_DIR, DATA_MODEL, SIKRAKEN_SUITE, LDLIBS, SIKRAKEN_BUDGET (single-file mode),
+    and DATA_MODEL for Sikraken in directory mode."""
 
     def setUp(self):
         self.d = tempfile.mkdtemp()
@@ -238,6 +239,24 @@ class NewEnvVars(unittest.TestCase):
         code, log = run_c2obra(self.d, 'in/nondet.c', DATA_MODEL='LP32')
         self.assertEqual(code, 1)
         self.assertIn('DATA_MODEL must be', log)
+
+    def test_sikraken_budget(self):
+        code, log = run_c2obra(self.d, 'in/nondet.c', SIKRAKEN_BUDGET='60', OUT_DIR='res')
+        self.assertEqual(code, 0, log)
+        self.assertEqual(self.calls()[-1], 'release budget[60] ../in/nondet.c')
+
+    def test_sikraken_budget_rejects_non_integer(self):
+        code, log = run_c2obra(self.d, 'in/nondet.c', SIKRAKEN_BUDGET='abc')
+        self.assertEqual(code, 1)
+        self.assertIn('SIKRAKEN_BUDGET must be', log)
+
+    def test_data_model_directory_mode(self):
+        # Directory mode used to call Sikraken without the -m32/-m64 flag
+        os.makedirs(os.path.join(self.d, 'in', 'proj'))
+        shutil.move(os.path.join(self.d, 'in', 'nondet.c'), os.path.join(self.d, 'in', 'proj', 'nondet.c'))
+        code, log = run_c2obra(self.d, 'in/proj', DATA_MODEL='LP64')
+        self.assertEqual(code, 0, log)
+        self.assertEqual(self.calls()[-1], 'release budget[10] -m64 ../in/proj/nondet.c')
 
     def test_ldlibs(self):
         with open(os.path.join(self.d, 'in', 'm.c'), 'w') as f:

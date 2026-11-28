@@ -36,6 +36,7 @@ Environment (single-file mode; unset = the behaviour described above):
   SIKRAKEN_SUITE    Test-suite directory to use, or "-" for none; Sikraken is not run.
   LDLIBS            Extra libraries for the gcc link step, e.g. "-lm".
   SIKRAKEN_DIR      Sikraken install. Default: ../sikraken next to this script.
+  SIKRAKEN_BUDGET   Sikraken time budget per file, in seconds (budget[N]). Default: 10
   C2OBRA_JOBS       (directory mode) files processed at the same time, or "auto"
                     (from cores and free memory, see src/auto_jobs.py). Default: 1
 
@@ -99,6 +100,10 @@ read -ra LDLIBS_ARR <<< "${LDLIBS:-}"
 echo "Compiler flags (CFLAGS): ${CFLAGS_ARR[*]:-(none)}"
 
 
+# Sikraken time budget per file, in seconds (budget[N])
+SIK_BUDGET="${SIKRAKEN_BUDGET:-10}"
+[[ "$SIK_BUDGET" =~ ^[1-9][0-9]*$ ]] || { echo "❌ SIKRAKEN_BUDGET must be a positive integer (got '$SIK_BUDGET')"; exit 1; }
+
 # Returns 0 if Sikraken is installed and usable
 sikraken_available() {
   [ -d "$SIKRAKEN_DIR" ] && [ -f "$SIKRAKEN_DIR/bin/sikraken.sh" ]
@@ -127,7 +132,7 @@ if [ -f "$1" ]; then
             ABS_SRC="$(realpath "$SRC")"
             REL_SRC="$(realpath --relative-to="$SIKRAKEN_DIR" "$ABS_SRC")"
             cd "$SIKRAKEN_DIR"
-            ./bin/sikraken.sh release budget[10] ${SIK_DM:+"$SIK_DM"} "$REL_SRC"
+            ./bin/sikraken.sh release budget[$SIK_BUDGET] ${SIK_DM:+"$SIK_DM"} "$REL_SRC"
             cd "$SCRIPT_DIR"
             # Exact path: Sikraken writes to sikraken_output/<file name without extension>/
             SUITE_DIR="$SIKRAKEN_OUT/$BASENAME/test-suite"
@@ -237,7 +242,7 @@ if [ -d "$1" ]; then
                 local ABS_SRC REL_SRC
                 ABS_SRC="$(realpath "$src_file")"
                 REL_SRC="$(realpath --relative-to="$SIKRAKEN_DIR" "$ABS_SRC")"
-                (cd "$SIKRAKEN_DIR" && ./bin/sikraken.sh release budget[10] "$REL_SRC") || true
+                (cd "$SIKRAKEN_DIR" && ./bin/sikraken.sh release budget[$SIK_BUDGET] ${SIK_DM:+"$SIK_DM"} "$REL_SRC") || true
                 # Exact path: Sikraken writes to sikraken_output/<file name without extension>/
                 SUITE_DIR="$SIKRAKEN_OUT/$base/test-suite"
                 [ -d "$SUITE_DIR" ] || SUITE_DIR=""
