@@ -102,7 +102,8 @@ The pipeline runs these steps automatically:
 Environment variables (single-file mode; unset = the behaviour above): `DATA_MODEL`
 (`ILP32`/`LP64`, passed to the Clang scan, gcc and Sikraken), `OUT_DIR` (all outputs and the
 binary go there), `SIKRAKEN_SUITE` (use this test suite, or `-` for none, and do not run
-Sikraken), `LDLIBS` (e.g. `-lm`), `CFLAGS`, `SIKRAKEN_DIR`. See the `--help` output of `c2obra.sh`.
+Sikraken), `LDLIBS` (e.g. `-lm`), `CFLAGS`, `SIKRAKEN_DIR`, `SIKRAKEN_BUDGET` (Sikraken seconds per
+file, default 10). See the `--help` output of `c2obra.sh`.
 
 ### Directory mode
 
