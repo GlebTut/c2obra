@@ -64,10 +64,7 @@ pip install -r requirements.txt
 
 Sikraken is then not installed; see the Sikraken section below.
 
-`scripts/smoke_test.sh` checks the install.
-
-Developer tools (smoke test, timing, batch runs) are in `scripts/`; see
-[scripts/README.md](scripts/README.md). They are not needed to use the tool.
+`bash scripts/smoke_test.sh` checks the install.
 
 ---
 
@@ -218,14 +215,8 @@ c2obra/
 ├── docs/
 │   ├── logo.png            # Project logo
 │   └── screenshots/        # UI screenshots for README and user resources page
-├── scripts/                # Developer tools, not needed to use c2obra.sh (scripts/README.md)
-│   ├── smoke_test.sh       # Post-install sanity check
-│   ├── benchmark_cobra.sh  # Timed run of one file
-│   └── batch/
-│       ├── mass_test.sh    # Batch driver on Test-Comp tasks (docs/mass_test.md)
-│       ├── mass_test.py
-│       ├── stages.py       # Task ids, marker cleaning, status classification
-│       └── lua_e2e.py      # Lua case study (docs/lua_case_study.md)
+├── scripts/
+│   └── smoke_test.sh       # Post-install sanity check
 ├── c2obra.sh               # End-to-end pipeline script
 ├── covcheck.html           # Standalone drag-and-drop report viewer (no server needed)
 ├── user_resources.html     # Full user guide (also at glebtut.github.io/c2obra/user_resources.html)
