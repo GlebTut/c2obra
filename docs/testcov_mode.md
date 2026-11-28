@@ -63,7 +63,7 @@ Branch maps written by an older `instrument.py` lack these facts; re-run the ins
 All 14 programs with a TestCov number match: the 6 where TestCov already agreed with the edge
 count (d01, d03, d04, d08, d09, d14) and the 8 where it did not. **d15** has no number to match:
 TestCov's own instrumentation does not compile (`'else' without a previous 'if'`,
-`testcov_results/d15_macros/testcov.log`). The mode gives 1/2 there, because the 3 decisions that
+the TestCov log, removed from the repo, see git history). The mode gives 1/2 there, because the 3 decisions that
 come from macros are skipped by instrument.py and have no counters; TestCov would count them.
 
 What is compared: the totals (covered/total) per program, the only numbers TestCov reports. For

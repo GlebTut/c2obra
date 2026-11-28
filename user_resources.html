@@ -237,22 +237,6 @@ Branch coverage: 100.0%
       <pre>bash c2obra.sh path/to/directory/</pre>
       <p>Recursively instruments all <code>.c</code> files, assigns globally unique branch IDs, runs each benchmark, and generates <code>output/summary_report.html</code>.</p>
 
-      <h3>Run a Timed Benchmark</h3>
-      <pre>bash scripts/benchmark_cobra.sh PATH/TO/FILE.c PATH/TO/test-suite</pre>
-      <p>Outputs structured per-step timings for instrumentation, compilation, test execution, and report generation:</p>
-      <pre>========================================
- RESULTS: Problem_16
-========================================
- Coverage:      17.9%
- Branches:      2592 / 14472
-----------------------------------------
- Instrument:    4253ms
- Compile:       5317ms
- Run tests:     462ms
- Report:        8469ms
- TOTAL:         18501ms
-========================================</pre>
-
       <h3>Generate Reports Manually</h3>
       <pre>source venv/bin/activate
 

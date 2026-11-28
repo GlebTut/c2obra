@@ -1,8 +1,8 @@
-"""Minimal reproductions for docs/failure_catalogue.md (phase 2): T2, R1, R2, R3, W3b (all fixed).
+"""Minimal reproductions of earlier failure cases (T2, R1, R2, R3, W3b; all fixed).
 
 An open issue is a test of the CORRECT behaviour marked @unittest.expectedFailure: it passes
 while the bug is there, and reports an unexpected success (the run is then not successful)
-once the bug is fixed, so the catalogue row must be updated.
+once the bug is fixed, so the test must be updated.
 
 Run from the repo root:  python3 -m unittest unittests.test_failure_repro -v
 """

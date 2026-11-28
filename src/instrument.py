@@ -242,7 +242,7 @@ def build_branches(decisions, source_code, path, skipped=None):
         else:
             branches.append(b)
     if problems:
-        # "could not be paired": scripts/batch/stages.py and docs/mass_test.md match this text
+        # "could not be paired": keep this text stable, other tools match it
         raise PairingError(f"{len(problems)} decision(s) could not be paired with a plain-text condition:\n  " + '\n  '.join(problems))
     return sorted(branches, key=lambda b: b['start_byte'])
 
@@ -498,7 +498,7 @@ def instrument_file(input_file, output_file, start_id=1, flags=None):
 
 def write_timing(parse, instrument):
     """Seconds of the parse (the Clang scan) and of the rest (pairing, rewriting, writing
-    the files) to $C2OBRA_TIMING_FILE as JSON; nothing if it is not set (scripts/batch/mass_test.py sets it)."""
+    the files) to $C2OBRA_TIMING_FILE as JSON; nothing if it is not set."""
     path = os.environ.get('C2OBRA_TIMING_FILE')
     if path:
         with open(path, 'w') as f:

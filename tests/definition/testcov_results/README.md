@@ -21,8 +21,7 @@ Rerun on 2026-10-26 of the TestCov run of 2026-10-21, same suite and same comman
 ## Files
 
 - `results.csv`: program, goals_total, goals_covered, status, coverage_printed. TestCov prints only the percentage and the number of goals; goals_covered = percentage x goals / 100.
-- `exit_codes.txt`: TestCov exit code per program.
-- `<name>/`: `cmd.txt`, `stdout.txt` (TestCov's console output), `testcov.log`, `results.json`, `noinput.info` (lcov file), `instrumented_<name>.c` (TestCov's instrumented copy). Not copied: `a.out`, `.gcno`, `harness.c`, `reduced-suite.zip` and the `.gcov` files (ignored by the repo's `.gitignore`).
+- The per-program logs, instrumented copies and the suite zip were removed before the release to keep the repository small (only `results.csv` is used by the tests). They are in the git history before this cleanup.
 
 ## Comparison with the 2026-10-21 numbers
 
