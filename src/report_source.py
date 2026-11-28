@@ -20,15 +20,15 @@ def highlight_c_syntax(code):
     for m in token_re.finditer(code):
         tok = m.group(0)
         if tok.startswith("//") or tok.startswith("/*"):
-            out += f'<span style="color:#16a34a">{tok}</span>'
+            out += f'<span class="tk-c">{tok}</span>'
         elif tok.startswith('"') or tok.startswith("'"):
-            out += f'<span style="color:#ce9178">{tok}</span>'
+            out += f'<span class="tk-s">{tok}</span>'
         elif tok.startswith("#"):
-            out += f'<span style="color:#c586c0">{tok}</span>'
+            out += f'<span class="tk-p">{tok}</span>'
         elif re.fullmatch(r'\d+', tok):
-            out += f'<span style="color:#cbd5e1">{tok}</span>'
+            out += f'<span class="tk-n">{tok}</span>'
         elif re.fullmatch(keywords, tok):
-            out += f'<span style="color:#16a34a">{tok}</span>'
+            out += f'<span class="tk-k">{tok}</span>'
         else:
             out += tok
     return out
@@ -97,7 +97,6 @@ def write_source_html(rows, branch_map_data, source_html_path, report_html_name)
         branches    = line_rows.get(i)
         if branches:
             status = _worst_status(branches)
-            bg      = {"full": "#0d2226", "partial": "#2d1f00", "none": "#2d0d0d"}[status]
             border  = {"full": "#16a34a", "partial": "#d97706", "none": "#dc2626"}[status]
             badge_c = border
             badge_t = {"full": "●FULL",   "partial": "◐PART",   "none": "○NONE"}[status]
@@ -105,8 +104,7 @@ def write_source_html(rows, branch_map_data, source_html_path, report_html_name)
             badge   = (f'<span class="gutter">{sides}'
                        f'<span class="st" style="color:{badge_c}">{badge_t}</span></span>')
             lines_html += (
-                f'<div id="line-{i}" class="src-line" data-status="{status}" '
-                f'style="background:{bg};border-left:3px solid {border}">'
+                f'<div id="line-{i}" class="src-line s-{status}" data-status="{status}">'
                 f'<span class="ln">{i:4}</span>'
                 f'<span class="cd">{highlighted}</span>'
                 f'{badge}'
@@ -138,16 +136,20 @@ def write_source_html(rows, branch_map_data, source_html_path, report_html_name)
 <style>
   *{{box-sizing:border-box;margin:0;padding:0}}
   :root{{
-    --bg:#0e1518;--text:#e8f0ef;--border:#141c1e;
+    --bg:#0e1518;--text:#e8f0ef;--border:#1f2a2e;
     --ln:#546e7a;--subtext:#94a3b8;--surface:#0b1214;
+    --line-full:#0d2226;--line-partial:#2d1f00;--line-none:#2d0d0d;
+    --tk-k:#4ade80;--tk-c:#6b7f86;--tk-s:#ce9178;--tk-p:#c586c0;--tk-n:#b5cea8;
     --logo-text:#1a1a2e;
   }}
   [data-theme="light"]{{
     --bg:#f5f7fa;--text:#1a1a2e;--border:#e5e7eb;
     --ln:#94a3b8;--subtext:#555555;--surface:#ffffff;
+    --line-full:#dcfce7;--line-partial:#fef3c7;--line-none:#fee2e2;
+    --tk-k:#15803d;--tk-c:#6b7280;--tk-s:#b45309;--tk-p:#9333ea;--tk-n:#0369a1;
     --logo-text:#0d2226;
   }}
-  body{{background:var(--bg);color:var(--text);font-family:'Cascadia Code','Fira Code','Consolas',monospace;font-size:0.82rem;padding:0;transition:background 0.2s,color 0.2s}}
+  body{{background:var(--bg);color:var(--text);font-family:'Cascadia Code','Fira Code',Consolas,'DejaVu Sans Mono',monospace;font-size:0.9rem;padding:0;transition:background 0.2s,color 0.2s}}
   .topbar{{display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1.5rem;background:#0f172a;border-bottom:2px solid #16a34a}}
   .topbar-left{{display:flex;align-items:center;gap:1rem}}
   .topbar a.back{{color:#94a3b8;text-decoration:none;font-size:0.82rem;padding:0.3em 0.8em;border:1px solid rgba(38,166,154,0.3);border-radius:6px;transition:background 0.15s}}
@@ -159,16 +161,20 @@ def write_source_html(rows, branch_map_data, source_html_path, report_html_name)
   .file-label{{font-size:0.78rem;color:var(--subtext);margin-bottom:0.8rem;padding:0.4rem 0.8rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;display:inline-block}}
   pre{{background:var(--bg);border-radius:8px;overflow-x:auto;padding:0.5rem 0;border:1px solid var(--border)}}
   .src-line{{display:block;white-space:pre;line-height:1.5;padding:0 0.5rem;border-left:3px solid transparent;transition:background 0.1s}}
-  .src-line:hover{{background:rgba(38,166,154,0.05)!important}}
+  .src-line:hover{{box-shadow:inset 0 0 0 999px rgba(127,127,127,0.10)}}
   .src-line:target{{outline:2px solid #16a34a;border-radius:2px;animation:pulse 1.2s ease}}
   @keyframes pulse{{0%{{background:#0f172a!important}}100%{{background:inherit}}}}
   .ln{{color:var(--ln);user-select:none;margin-right:1.5rem;display:inline-block;min-width:2.5rem;text-align:right}}
   .cd{{color:var(--text)}}
-  .gutter{{float:right;padding-right:1rem;font-size:0.7rem;white-space:nowrap}}
+  .src-line.s-full{{background:var(--line-full);border-left-color:#16a34a}}
+  .src-line.s-partial{{background:var(--line-partial);border-left-color:#d97706}}
+  .src-line.s-none{{background:var(--line-none);border-left-color:#dc2626}}
+  .tk-k{{color:var(--tk-k)}} .tk-c{{color:var(--tk-c);font-style:italic}} .tk-s{{color:var(--tk-s)}} .tk-p{{color:var(--tk-p)}} .tk-n{{color:var(--tk-n)}}
+  .gutter{{float:right;padding-right:1rem;font-size:0.78rem;white-space:nowrap}}
   .bd{{margin-right:0.6rem}}
   .sd{{margin-left:0.35rem;cursor:help}}
   .sd.hit{{color:#16a34a}} .sd.miss{{color:#dc2626;font-weight:bold}} .sd.off{{color:#546e7a}}
-  .nav-group{{display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;color:#94a3b8}}
+  .nav-group{{display:flex;align-items:center;gap:0.4rem;font-size:0.8rem;color:#94a3b8}}
   .nav-group button{{background:rgba(38,166,154,0.15);border:1px solid rgba(38,166,154,0.3);color:#e8f0ef;padding:0.25em 0.6em;border-radius:6px;cursor:pointer;font-size:0.78rem}}
   .nav-group label{{cursor:pointer;display:flex;align-items:center;gap:0.3rem}}
   .dim-full .src-line[data-status="full"]{{opacity:0.35}}

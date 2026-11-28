@@ -138,16 +138,10 @@ def write_summary_html(files, output_path):
   <span style="opacity:0.4">&nbsp;|&nbsp;</span>
   Generated: {date_str}
 </div>
-<div class="cards">
-  <div class="card"><div class="val">{len(files)}</div><div class="lbl">Files analysed</div></div>
-  <div class="card"><div class="val">{total_edges}</div><div class="lbl">Total branches</div></div>
-  <div class="card"><div class="val">{covered_edges}</div><div class="lbl">Covered branches</div></div>
-  <div class="card"><div class="val" style="color:{bar_color}">{overall_pct:.1f}%</div><div class="lbl">Overall coverage</div></div>
-</div>
 <div class="bar-wrap">
   <div class="bar-label">
     <span><strong>Overall Branch Coverage</strong></span>
-    <span>{covered_edges}/{total_edges} branches &nbsp;&mdash;&nbsp; <strong style="color:{bar_color}">{overall_pct:.1f}%</strong></span>
+    <span>{len(files)} file{"s" if len(files) != 1 else ""} &nbsp;&middot;&nbsp; {covered_edges}/{total_edges} branches &nbsp;&middot;&nbsp; {total_edges - covered_edges} uncovered &nbsp;&mdash;&nbsp; <strong style="color:{bar_color}">{overall_pct:.1f}%</strong></span>
   </div>
   <div class="bar-bg"><div class="bar-fg"></div></div>
 </div>

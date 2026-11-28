@@ -1,10 +1,83 @@
 #!/usr/bin/env python3
 """C²oBra report: main HTML page. CSS and JavaScript live in src/report_assets/."""
 
-import json, os
+import os
 from datetime import datetime
 
 from assets import read_asset
+
+
+def _color(pct):
+    return "#16a34a" if pct >= 80 else "#d97706" if pct >= 50 else "#dc2626"
+
+
+def _donut_svg(full, partial, none):
+    """Ring of FULL / PARTIAL / NONE decisions as inline SVG (works offline, no chart library).
+    The circle's circumference is 100, so each arc length is the share in percent."""
+    total = full + partial + none
+    arcs, offset = "", 25          # 25 = start at 12 o'clock
+    for n, color in ((full, "#16a34a"), (partial, "#d97706"), (none, "#dc2626")):
+        if total and n:
+            share = n / total * 100
+            arcs += (f'<circle r="15.9155" cx="21" cy="21" fill="none" stroke="{color}" stroke-width="5" '
+                     f'stroke-dasharray="{share:.3f} {100 - share:.3f}" stroke-dashoffset="{offset:.3f}"/>')
+            offset -= share
+    return (f'<svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{full} full, {partial} partial, {none} not covered">'
+            f'<circle r="15.9155" cx="21" cy="21" fill="none" stroke="var(--border)" stroke-width="5"/>{arcs}'
+            f'<text x="21" y="20.5" class="donut-num">{total}</text><text x="21" y="26" class="donut-sub">decisions</text></svg>')
+
+
+def _hbars(items):
+    """items: [(label, value text, percent 0-100, color)] -> rows of label | bar | value."""
+    return "".join(
+        f'<div class="hbar-row"><span class="hbar-label">{label}</span>'
+        f'<span class="hbar-track"><span class="hbar-fill" style="width:{p:.1f}%;background:{color}"></span></span>'
+        f'<span class="hbar-val">{val}</span></div>'
+        for label, val, p, color in items)
+
+
+def _type_items(rows):
+    by = {}
+    for r in rows:
+        t = by.setdefault(r["type"].replace("_statement", "").replace("_", "-"), [0, 0])
+        t[0] += r["edges_hit"]; t[1] += r["edges_total"]
+    items = []
+    for name in sorted(by):
+        hit, tot = by[name]
+        p = hit / tot * 100 if tot else 0
+        items.append((f"<code>{name}</code>", f"{hit}/{tot} &middot; {p:.0f}%", p, _color(p)))
+    return items
+
+
+def _status_items(test_inputs):
+    colors = {"pass": "#16a34a", "partial": "#d97706", "timeout": "#dc2626", "crash": "#78909c"}
+    cnt = {k: 0 for k in colors}
+    for t in test_inputs or []:
+        s = str(t.get("status", "pass")).lower()
+        cnt[s if s in cnt else "pass"] += 1
+    tot = sum(cnt.values())
+    return tot, [(k.capitalize(), str(v), v / tot * 100 if tot else 0, colors[k]) for k, v in cnt.items()]
+
+
+def _missing_list(rows, src_basename):
+    """One line per decision that still misses a branch, naming the side that was never taken."""
+    items = ""
+    for r in sorted((r for r in rows if r["status"] != "FULL"),
+                    key=lambda r: (r["line"] == "?", int(r["line"]) if r["line"] != "?" else 0)):
+        sides = []
+        if r["true_edge"] and r["true_count"] == 0:
+            sides.append(r.get("true_label") or "true")
+        if r["false_edge"] and r["false_count"] == 0:
+            sides.append(r.get("false_label") or "false")
+        btype = r["type"].replace("_statement", "").replace("_", "-")
+        line = f'line {r["line"]}'
+        if src_basename and r["line"] != "?":
+            line = f'<a href="{src_basename}#line-{r["line"]}" target="c2obra-source">line {r["line"]}</a>'
+        cls = "partial" if r["status"] == "PARTIAL" else "none"
+        items += (f'<li class="{cls}"><span class="miss-line">{line}</span><code>{btype}</code>'
+                  f'<span class="miss-why">never taken: <strong>{", ".join(sides)}</strong></span>'
+                  f'<span class="status {cls}">{r["status"]}</span></li>')
+    return items
 
 
 def write_html(rows, totals, output_path, source_file, source_html_name=None, test_inputs=None, no_summary=False):
@@ -13,7 +86,7 @@ def write_html(rows, totals, output_path, source_file, source_html_name=None, te
     pct      = (covered_edges / total_edges * 100) if total_edges > 0 else 0
     date_str = datetime.now().strftime("%Y-%m-%d %H:%M")
 
-    bar_color = "#16a34a" if pct >= 80 else "#d97706" if pct >= 50 else "#dc2626"
+    bar_color = _color(pct)
 
     back_button = "" if no_summary else '<a href="summary_report.html" class="nav-btn">\u2190 Back to Summary</a>'
 
@@ -45,7 +118,7 @@ def write_html(rows, totals, output_path, source_file, source_html_name=None, te
             for t in test_inputs
         )
         inputs_html = f"""
-<div class="collapsible-section" id="inputs-section">
+<div class="collapsible-section{" open" if len(test_inputs) <= 20 else ""}" id="inputs-section">
   <button class="section-toggle" onclick="toggleSection('inputs-section')" aria-expanded="true">
     <span class="toggle-icon">&#9660;</span>
     <span class="section-toggle-title">&#128203; Test Inputs</span>
@@ -60,11 +133,6 @@ def write_html(rows, totals, output_path, source_file, source_html_name=None, te
     </table>
   </div>
 </div>"""
-
-    _branch_rows = [{"type": r["type"], "status": r["status"],
-                     "edges_hit": r["edges_hit"], "edges_total": r["edges_total"]} for r in rows]
-    branch_rows_json = json.dumps(_branch_rows)
-    test_inputs_json = json.dumps(test_inputs) if isinstance(test_inputs, list) else "[]"
 
     has_labels  = any(r.get("label") for r in rows)
     status_col  = 6 if has_labels else 5
@@ -106,7 +174,7 @@ def write_html(rows, totals, output_path, source_file, source_html_name=None, te
 
         src_basename_for_link = os.path.basename(source_html_name) if source_html_name else ""
         src_link = f'{src_basename_for_link}#line-{r["line"]}' if src_basename_for_link and r["line"] != "?" else ""
-        onclick  = f"onclick=\"window.open('{src_link}','_blank')\"" if src_link else ""
+        onclick  = f"onclick=\"window.open('{src_link}','c2obra-source')\"" if src_link else ""
         cursor   = 'style="cursor:pointer"' if src_link else ""
 
         table_rows += (
@@ -121,9 +189,26 @@ def write_html(rows, totals, output_path, source_file, source_html_name=None, te
             f'</tr>'
         )
 
+    n_full    = sum(r["status"] == "FULL"    for r in rows)
+    n_partial = sum(r["status"] == "PARTIAL" for r in rows)
+    n_none    = sum(r["status"] == "NONE"    for r in rows)
+    n_runs, status_items = _status_items(test_inputs)
+    missing_items = _missing_list(rows, os.path.basename(source_html_name) if source_html_name else "")
+    if missing_items:
+        n_miss = n_partial + n_none
+        missing_html = f"""<div class="collapsible-section open" id="missing-section">
+  <button class="section-toggle" onclick="toggleSection('missing-section')" aria-expanded="true">
+    <span class="toggle-icon">&#9660;</span>
+    <span class="section-toggle-title">&#127919; Uncovered branches</span>
+    <span class="section-badge">{n_miss} decision{"s" if n_miss != 1 else ""} &middot; {total_edges - covered_edges} branch{"es" if total_edges - covered_edges != 1 else ""}</span>
+  </button>
+  <div class="section-body"><ul class="miss-list">{missing_items}</ul></div>
+</div>"""
+    else:
+        missing_html = '<div class="info-banner"><span class="info-icon">&#9989;</span><span>Every branch is covered.</span></div>'
+
     CSS = read_asset("report_assets", "report.css", bar_color=bar_color, pct=f"{pct:.1f}")
     JS  = read_asset("report_assets", "report.js", status_col=status_col, headers_js=headers_js,
-                 branch_rows_json=branch_rows_json, test_inputs_json=test_inputs_json,
                  tc_idx=tc_idx, fc_idx=fc_idx)
 
     html = f"""<!DOCTYPE html>
@@ -163,38 +248,18 @@ def write_html(rows, totals, output_path, source_file, source_html_name=None, te
   Generated: {date_str}
 </div>
 
-<!-- ── KPI cards ─────────────────────────────────────────── -->
-<div class="cards">
-  <div class="card">
-    <div class="val">{total_edges}</div>
-    <div class="lbl">Total branches</div>
-  </div>
-  <div class="card">
-    <div class="val">{covered_edges}</div>
-    <div class="lbl">Covered branches</div>
-  </div>
-  <div class="card">
-    <div class="val" style="color:{bar_color}">{pct:.1f}%</div>
-    <div class="lbl">Branch coverage</div>
-  </div>
-  <div class="card">
-    <div class="val">{total_edges - covered_edges}</div>
-    <div class="lbl">Uncovered branches</div>
-  </div>
-</div>
-
 <!-- ── Progress bar ──────────────────────────────────────── -->
 <div class="bar-wrap">
   <div class="bar-label">
     <span><strong>Branch Coverage</strong></span>
-    <span>{covered_edges}/{total_edges} branches &nbsp;&mdash;&nbsp; <strong style="color:{bar_color}">{pct:.1f}%</strong></span>
+    <span>{covered_edges}/{total_edges} branches &nbsp;&middot;&nbsp; {total_edges - covered_edges} uncovered &nbsp;&mdash;&nbsp; <strong style="color:{bar_color}">{pct:.1f}%</strong></span>
   </div>
   <div class="bar-bg"><div class="bar-fg"></div></div>
 </div>
 
 <!-- ── Analytics (collapsible) ───────────────────────────── -->
 <div class="section-heading">Analytics</div>
-<div class="collapsible-section" id="analytics-section">
+<div class="collapsible-section open" id="analytics-section">
   <button class="section-toggle" onclick="toggleSection('analytics-section')" aria-expanded="true">
     <span class="toggle-icon">&#9660;</span>
     <span class="section-toggle-title">&#128202; Coverage Charts</span>
@@ -203,25 +268,33 @@ def write_html(rows, totals, output_path, source_file, source_html_name=None, te
   <div class="section-body">
     <div class="charts-grid">
       <div class="chart-card">
-        <div class="chart-title">Branch Coverage Breakdown</div>
+        <div class="chart-title">Decision Breakdown</div>
         <div class="chart-subtitle">Full / Partial / Not covered</div>
-        <div class="chart-wrap"><canvas id="donutChart"></canvas></div>
-        <div class="chart-legend" id="donutLegend"></div>
+        <div class="donut-wrap">{_donut_svg(n_full, n_partial, n_none)}
+          <div class="chart-legend">
+            <div class="chart-legend-item"><div class="chart-legend-dot" style="background:#16a34a"></div><span>Full: <strong>{n_full}</strong></span></div>
+            <div class="chart-legend-item"><div class="chart-legend-dot" style="background:#d97706"></div><span>Partial: <strong>{n_partial}</strong></span></div>
+            <div class="chart-legend-item"><div class="chart-legend-dot" style="background:#dc2626"></div><span>Not covered: <strong>{n_none}</strong></span></div>
+          </div>
+        </div>
       </div>
       <div class="chart-card">
         <div class="chart-title">Coverage by Branch Type</div>
-        <div class="chart-subtitle">% edges covered per construct</div>
-        <div class="chart-wrap"><canvas id="typeChart"></canvas></div>
+        <div class="chart-subtitle">% branches covered per construct</div>
+        <div class="hbars">{_hbars(_type_items(rows))}</div>
       </div>
-
       <div class="chart-card">
         <div class="chart-title">Test Run Statuses</div>
         <div class="chart-subtitle">Outcome of each test case</div>
-        <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+        {f'<div class="hbars">{_hbars(status_items)}</div>' if n_runs else '<p class="chart-empty">No test run data</p>'}
       </div>
     </div>
   </div>
 </div>
+
+<!-- ── Still missing (collapsible) ───────────────────────── -->
+<div class="section-heading">Still Missing</div>
+{missing_html}
 
 <!-- ── Test Inputs (collapsible) ─────────────────────────── -->
 <div class="section-heading">Test Inputs</div>
@@ -271,8 +344,6 @@ def write_html(rows, totals, output_path, source_file, source_html_name=None, te
 
 </div><!-- /.page -->
 
-<!-- Chart.js -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
 {JS}
 </script>
